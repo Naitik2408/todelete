@@ -1,0 +1,2 @@
+# Supporting screens
+Onboarding: welcome, optional week-start preference, skip/start. No profile. Add/edit forms: type-specific fields, validation, save/cancel, reminder editor and habit repeat editor. Details: title, notes, schedule, status, relevant actions. Delete confirmation names the item; habit archive is preferred for preserving history. Daily Review: date, planned/completed task and habit counts, missed habits; no manual journaling. Settings: week start, notification status, open OS settings. No account controls.

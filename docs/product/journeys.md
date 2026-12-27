@@ -1,0 +1,3 @@
+# User journeys
+First launch → introduction → optional preferences → Today. Ask notification permission in context when enabling a reminder; denial must not prevent planning.
+Today → add activity → choose type → enter fields → save → return to originating screen. Tap row → details → edit/delete/reschedule where applicable. Complete task or check in habit directly from list; undo available. Calendar → choose day → view schedule → add with selected date. Progress → weekly/monthly → Daily Review. Settings → preferences or notification status. Every visible action must have an implemented destination or state; no dead buttons.

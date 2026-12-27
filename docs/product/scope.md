@@ -1,0 +1,3 @@
+# Scope and decisions
+Agreed: Tasks one-time; Habits daily or selected weekdays; Events require start/end and do not contribute to progress. Reminder reliability is a core requirement. Onboarding skippable; four main tabs Today, Calendar, Manage, Progress. Settings and Daily Review included. No cloud data sync or backend in V1. APK cloud build and Drive delivery planned.
+Recommended defaults: habit archive preserves history; no priorities or subtasks; notification centre and standalone history deferred. Backup/export is not committed. Uninstall may lose local data. UI can be refined if crowded.

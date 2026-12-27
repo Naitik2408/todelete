@@ -1,0 +1,2 @@
+# Navigation
+Proposed Expo Router structure: onboarding; tabs/today, calendar, manage, progress; activity/new, activity/[id], activity/[id]/edit; review/[date]; settings; settings/notifications. Repeat/reminder editors can be sheets. Preserve selected date and originating tab after save/back. Android back dismisses sheet first, then returns to previous screen. Deep links from notifications open matching activity or a safe fallback if deleted. No authentication routes.

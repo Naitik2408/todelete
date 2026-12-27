@@ -1,0 +1,2 @@
+# UI/UX guidelines
+Use the minimal V3 direction discussed: calm surfaces, clear hierarchy, compact actionable rows, generous spacing and restrained accent colors. Exact prior prototype assets are unavailable here; do not claim pixel parity. Proposed tokens: 4/8/12/16/24/32 dp spacing, 12–16 dp card radius, system sans typography, minimum 48 dp touch targets, semantic colors with accessible contrast. Support font scaling, screen readers, safe areas and keyboard avoidance. Use text plus icons for status; never color alone. Final palette and typography are reviewable defaults.

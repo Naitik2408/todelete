@@ -1,0 +1,2 @@
+# Events
+Title, date, start and end time required; notes and reminder optional. End must be after start; proposed V1 same-day events only. No attendance or completion action, no contribution to progress. Create, edit, reschedule, cancel; cancelled events excluded from active schedule and notifications. Proposed: keep cancelled records locally until explicit deletion. Reminder may be at start or earlier; validate future trigger. Events may overlap; do not block overlapping plans.

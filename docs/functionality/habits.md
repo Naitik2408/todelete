@@ -1,0 +1,2 @@
+# Habits
+Title required; daily or selected weekdays (at least one); optional reminder with required time when enabled. One check-in per habit and local calendar date; toggle check-in with undo. Only scheduled days count. Schedule edits apply prospectively; preserve previous schedule versions and check-ins. Archive stops future occurrences/reminders while preserving history. Proposed: no future check-ins; allow correction of past scheduled days. Delete is destructive and requires confirmation; archive preferred. A missed day is a scheduled past day without check-in.

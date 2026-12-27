@@ -1,0 +1,28 @@
+# Documentation index
+Read product → design → functionality → engineering → delivery → execution. The linked files are the source of truth; conflicts must be surfaced to the owner. Approved scope overrides proposed implementation defaults.
+
+## File list
+- [README.md](../README.md)
+- [AGENTS.md](../AGENTS.md)
+- [docs/product/PRD.md](product/PRD.md)
+- [docs/product/scope.md](product/scope.md)
+- [docs/product/journeys.md](product/journeys.md)
+- [docs/design/guidelines.md](design/guidelines.md)
+- [docs/design/navigation.md](design/navigation.md)
+- [docs/design/main-screens.md](design/main-screens.md)
+- [docs/design/supporting-screens.md](design/supporting-screens.md)
+- [docs/design/components-states.md](design/components-states.md)
+- [docs/functionality/tasks.md](functionality/tasks.md)
+- [docs/functionality/habits.md](functionality/habits.md)
+- [docs/functionality/events.md](functionality/events.md)
+- [docs/functionality/reminders.md](functionality/reminders.md)
+- [docs/functionality/progress.md](functionality/progress.md)
+- [docs/engineering/stack.md](engineering/stack.md)
+- [docs/engineering/architecture.md](engineering/architecture.md)
+- [docs/engineering/database.md](engineering/database.md)
+- [docs/engineering/security-data.md](engineering/security-data.md)
+- [docs/delivery/testing.md](delivery/testing.md)
+- [docs/delivery/cloud-build.md](delivery/cloud-build.md)
+- [docs/delivery/release.md](delivery/release.md)
+- [docs/execution/roadmap.md](execution/roadmap.md)
+- [docs/execution/progress.md](execution/progress.md)
