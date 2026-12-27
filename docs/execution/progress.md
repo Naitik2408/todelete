@@ -4,7 +4,7 @@
 
 ### Completed work
 - **M0 (Foundation):** Imported all 25 planning docs into the repository, initialized Expo SDK 58 + React Native 0.88 + TypeScript (strict mode) + Expo Router project, configured `app.json` (`com.daybyday.app`, `allowBackup: false`, notification permissions), `eas.json` (`development`, `preview` APK, `production` AAB), ESLint, and Jest.
-- **M1 (Reminder feasibility):** Implemented pure reminder planner ([`src/features/reminders/plan.ts`](../../src/features/reminders/plan.ts)) with stable occurrence keys (preventing duplicates), idempotent serialized reconciliation ([`src/features/reminders/reconcile.ts`](../../src/features/reminders/reconcile.ts)), and `expo-notifications` adapter ([`src/features/reminders/expoAdapter.ts`](../../src/features/reminders/expoAdapter.ts)) with runtime permission handling, Android exact-alarm status check/request, and a 15-second feasibility test trigger in Settings → Reminders.
+- **M1 (Reminder feasibility):** Implemented pure reminder planner ([`src/features/reminders/plan.ts`](../../src/features/reminders/plan.ts)) with stable occurrence keys (preventing duplicates), idempotent serialized reconciliation ([`src/features/reminders/reconcile.ts`](../../src/features/reminders/reconcile.ts)), `expo-notifications` adapter ([`src/features/reminders/expoAdapter.ts`](../../src/features/reminders/expoAdapter.ts)) with runtime permission handling, Android exact-alarm status check/request, and a 15-second notification test trigger in Settings → Reminders. Added native Android full-screen alarm feasibility module (`FullScreenAlarmActivity`, `FullScreenAlarmReceiver`, `FullScreenAlarmModule`) and JS wrapper ([`src/features/reminders/fullScreenAlarm.ts`](../../src/features/reminders/fullScreenAlarm.ts)) with `USE_FULL_SCREEN_INTENT` permission status, lock-screen wake/alarm/vibration/Snooze/Dismiss, and a 15-second full-screen alarm test in Settings → Reminders.
 - **M2 (Core domain & SQLite persistence):** Implemented versioned transactional SQLite migrations ([`src/db/schema.ts`](../../src/db/schema.ts)), repository CRUD ([`src/db/repo.ts`](../../src/db/repo.ts)) for one-time Tasks, recurring Habits (with prospective schedule versioning, check-in toggles, and archiving), and same-day Events (with cancellation).
 - **M3 (UI/UX):** Implemented all V1 screens:
   - Onboarding (`app/onboarding.tsx`) with skippable intro and week-start preference.
@@ -19,7 +19,7 @@
 ### Automated checks executed
 - `npm run typecheck` (`tsc --noEmit`): **PASS** (0 errors)
 - `npm run lint -- --quiet` (`expo lint`): **PASS** (0 errors)
-- `npm test -- --watchAll=false` (`jest`): **PASS** (2 suites, 10/10 tests passed — dates, validation, historical habit schedules, streaks, zero denominators, event exclusion, transactional SQLite migration rollback, CRUD, and reminder reconciliation)
+- `npm test -- --watchAll=false` (`jest`): **PASS** (3 suites, 13/13 tests passed — dates, validation, historical habit schedules, streaks, zero denominators, event exclusion, transactional SQLite migration rollback, CRUD, reminder reconciliation, and full-screen alarm bridge)
 
 ### Technical decisions
 - **Build method:** Built standalone release APK locally in the VM (`expo prebuild` + `./gradlew assembleRelease`) per owner instruction ("build it locally on your device and put it to drive"), while retaining `eas.json` for future EAS Cloud Builds.
