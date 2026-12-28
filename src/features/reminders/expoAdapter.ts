@@ -1,6 +1,12 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { NotificationAdapter, PermissionState } from './reconcile';
+import {
+  cancelKeyedFullScreenAlarm,
+  getFullScreenIntentGranted,
+  listScheduledFullScreenAlarmKeys,
+  scheduleKeyedFullScreenAlarm,
+} from './fullScreenAlarm';
 
 export const CHANNEL_ID = 'reminders';
 
@@ -56,9 +62,21 @@ export const expoAdapter: NotificationAdapter = {
     return toState(await Notifications.getPermissionsAsync());
   },
   async listScheduledIds() {
-    return (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
+    const [notifIds, alarmKeys] = await Promise.all([
+      Notifications.getAllScheduledNotificationsAsync().then((list) => list.map((n) => n.identifier)),
+      listScheduledFullScreenAlarmKeys(),
+    ]);
+    return [...new Set([...notifIds, ...alarmKeys])];
   },
-  async schedule({ id, at, title, body, activityId }) {
+  async schedule({ id, at, title, body, activityId, mode }) {
+    if (mode === 'alarm') {
+      const canFullScreen = await getFullScreenIntentGranted();
+      if (canFullScreen) {
+        const alarmId = await scheduleKeyedFullScreenAlarm(id, at, title, body);
+        if (alarmId) return alarmId;
+      }
+      // Graceful fallback: if full-screen intent is denied or unsupported, schedule a high-priority notification.
+    }
     return Notifications.scheduleNotificationAsync({
       identifier: id,
       content: { title, body, data: { activityId, url: `/activity/${activityId}` } },
@@ -66,7 +84,10 @@ export const expoAdapter: NotificationAdapter = {
     });
   },
   async cancel(id) {
-    await Notifications.cancelScheduledNotificationAsync(id);
+    await Promise.all([
+      Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined),
+      cancelKeyedFullScreenAlarm(id).catch(() => undefined),
+    ]);
   },
 };
 

@@ -3,16 +3,21 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, space } from '../theme';
+import { haptics } from '../haptics';
 
 export function Fab({ date }: { date?: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Add activity"
-      onPress={() => router.push({ pathname: '/activity/new', params: date ? { date } : {} })}
+      onPress={() => {
+        haptics.light();
+        router.push({ pathname: '/activity/new', params: date ? { date } : {} });
+      }}
       style={({ pressed }) => ({
         position: 'absolute', right: space.lg, bottom: space.lg, height: 56, paddingHorizontal: space.xl, borderRadius: radius.pill,
-        backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: space.sm, opacity: pressed ? 0.85 : 1, elevation: 4,
+        backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', gap: space.sm,
+        opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.96 : 1 }], elevation: 5,
       })}
     >
       <Ionicons name="add" size={22} color={colors.white} />

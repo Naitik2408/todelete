@@ -8,7 +8,7 @@ export type PermissionState = 'granted' | 'denied' | 'undetermined';
 export interface NotificationAdapter {
   getPermission(): Promise<PermissionState>;
   listScheduledIds(): Promise<string[]>;
-  schedule(n: { id: string; at: Date; title: string; body: string; activityId: string }): Promise<string>;
+  schedule(n: { id: string; at: Date; title: string; body: string; activityId: string; mode: 'notification' | 'alarm' }): Promise<string>;
   cancel(id: string): Promise<void>;
 }
 
@@ -58,7 +58,7 @@ export async function reconcileNow(repo: Repo, adapter: NotificationAdapter, now
       continue;
     }
     try {
-      const platformId = await adapter.schedule({ id: d.key, at: d.triggerAt, title: d.title, body: d.body, activityId: d.activityId });
+      const platformId = await adapter.schedule({ id: d.key, at: d.triggerAt, title: d.title, body: d.body, activityId: d.activityId, mode: d.mode });
       await repo.putInstance({ reminder_id: d.reminderId, occurrence_key: d.key, platform_id: platformId, trigger_at: d.triggerAt.toISOString(), status: 'scheduled' });
       result.scheduled++;
     } catch {

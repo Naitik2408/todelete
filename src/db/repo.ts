@@ -3,6 +3,8 @@ import type { ActivityType, EventItem, Habit, HabitCheckin, HabitSchedule, Task 
 import { planScheduleChange, scheduleFor } from '../domain/model';
 import { todayLocal } from '../domain/dates';
 
+export type ReminderDeliveryMode = 'notification' | 'alarm';
+
 export interface Reminder {
   id: string;
   activity_type: ActivityType;
@@ -11,6 +13,7 @@ export interface Reminder {
   local_time: string | null;
   enabled: number;
   status: ReminderStatus;
+  delivery_mode: ReminderDeliveryMode;
 }
 
 export type ReminderStatus = 'pending' | 'scheduled' | 'disabled' | 'permission_blocked' | 'failed' | 'past' | 'inactive';
@@ -24,7 +27,12 @@ export interface NotificationInstance {
   status: string;
 }
 
-export type ReminderInput = { enabled: boolean; offset_minutes?: number | null; local_time?: string | null };
+export type ReminderInput = {
+  enabled: boolean;
+  offset_minutes?: number | null;
+  local_time?: string | null;
+  delivery_mode?: ReminderDeliveryMode;
+};
 
 let idGen: () => string = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 export function setIdGenerator(fn: () => string) {
@@ -197,19 +205,20 @@ export class Repo {
   // ---------- Reminders ----------
   async upsertReminder(type: ActivityType, activityId: string, r: ReminderInput) {
     const existing = await this.getReminder(type, activityId);
+    const mode: ReminderDeliveryMode = r.delivery_mode === 'alarm' ? 'alarm' : 'notification';
     if (!r.enabled) {
-      if (existing) await this.db.runAsync("UPDATE reminders SET enabled=0, status='disabled' WHERE id=?", existing.id);
+      if (existing) await this.db.runAsync("UPDATE reminders SET enabled=0, status='disabled', delivery_mode=? WHERE id=?", mode, existing.id);
       return;
     }
     if (existing) {
       await this.db.runAsync(
-        "UPDATE reminders SET enabled=1, offset_minutes=?, local_time=?, status='pending' WHERE id=?",
-        r.offset_minutes ?? null, r.local_time ?? null, existing.id,
+        "UPDATE reminders SET enabled=1, offset_minutes=?, local_time=?, delivery_mode=?, status='pending' WHERE id=?",
+        r.offset_minutes ?? null, r.local_time ?? null, mode, existing.id,
       );
     } else {
       await this.db.runAsync(
-        "INSERT INTO reminders (id,activity_type,activity_id,offset_minutes,local_time,enabled,status) VALUES (?,?,?,?,?,1,'pending')",
-        idGen(), type, activityId, r.offset_minutes ?? null, r.local_time ?? null,
+        "INSERT INTO reminders (id,activity_type,activity_id,offset_minutes,local_time,enabled,status,delivery_mode) VALUES (?,?,?,?,?,1,'pending',?)",
+        idGen(), type, activityId, r.offset_minutes ?? null, r.local_time ?? null, mode,
       );
     }
   }

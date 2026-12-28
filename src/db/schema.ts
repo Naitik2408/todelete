@@ -89,6 +89,10 @@ CREATE TABLE preferences (
 );
 `,
   },
+  {
+    version: 2,
+    sql: `ALTER TABLE reminders ADD COLUMN delivery_mode TEXT NOT NULL DEFAULT 'notification' CHECK (delivery_mode IN ('notification','alarm'));`,
+  },
 ];
 
 /** Applies pending migrations, each in its own transaction. Never drops or resets data on failure; errors propagate. */

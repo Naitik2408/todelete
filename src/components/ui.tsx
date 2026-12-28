@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { colors, fonts, radius, space, typeColor, typeLabel } from '../theme';
+import { haptics } from '../haptics';
 import type { ActivityType } from '../domain/model';
 import { formatDate, formatTime, parseLocalDate, toLocalDate, toTime } from '../domain/dates';
 
@@ -41,28 +42,42 @@ export function TypeMark({ type, size = 10 }: { type: ActivityType; size?: numbe
 
 export function Check({ checked, onPress, type, label }: { checked: boolean; onPress: () => void; type: 'task' | 'habit'; label: string }) {
   const c = typeColor[type];
+  const [scale] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(scale, { toValue: checked ? 1.16 : 0.92, useNativeDriver: true, speed: 45, bounciness: 10 }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 35, bounciness: 6 }),
+    ]).start();
+  }, [checked, scale]);
+
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (!checked) haptics.success();
+        else haptics.tap();
+        onPress();
+      }}
       hitSlop={8}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
     >
-      <View
+      <Animated.View
         style={{
           width: 26, height: 26, borderRadius: type === 'habit' ? 13 : 7, borderWidth: 2, borderColor: c,
           backgroundColor: checked ? c : 'transparent', alignItems: 'center', justifyContent: 'center',
+          transform: [{ scale }],
         }}
       >
         {checked && <Ionicons name="checkmark" size={17} color={colors.white} />}
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }
 
-export function ActivityRow({
+export const ActivityRow = React.memo(function ActivityRow({
   type, title, meta, done, onPress, onToggle, muted, badge,
 }: {
   type: ActivityType; title: string; meta?: string; done?: boolean; onPress: () => void; onToggle?: () => void; muted?: boolean; badge?: { text: string; tone: 'danger' | 'warn' | 'neutral' };
@@ -74,7 +89,18 @@ export function ActivityRow({
       ) : (
         <View style={{ width: 48, alignItems: 'center' }}><TypeMark type={type} /></View>
       )}
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${typeLabel[type]}: ${title}${meta ? `, ${meta}` : ''}`} style={{ flex: 1, paddingVertical: space.md, paddingRight: space.md, minHeight: 56, justifyContent: 'center' }}>
+      <Pressable
+        onPress={() => {
+          haptics.tap();
+          onPress();
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${typeLabel[type]}: ${title}${meta ? `, ${meta}` : ''}`}
+        style={({ pressed }) => ({
+          flex: 1, paddingVertical: space.md, paddingRight: space.md, minHeight: 56, justifyContent: 'center',
+          backgroundColor: pressed ? colors.bg : 'transparent',
+        })}
+      >
         <Text style={[styles.rowTitle, done && { textDecorationLine: 'line-through', color: colors.inkFaint }]}>{title}</Text>
         {(meta || badge) && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2, flexWrap: 'wrap' }}>
@@ -86,7 +112,7 @@ export function ActivityRow({
       <Ionicons name="chevron-forward" size={18} color={colors.inkFaint} style={{ marginRight: space.md }} />
     </View>
   );
-}
+});
 
 export function Badge({ text, tone }: { text: string; tone: 'danger' | 'warn' | 'neutral' | 'accent' }) {
   const map = { danger: [colors.dangerSoft, colors.danger], warn: [colors.warnSoft, colors.warn], neutral: [colors.surfaceAlt, colors.inkSoft], accent: [colors.accentSoft, colors.accent] };
@@ -110,11 +136,20 @@ export function Button({ title, onPress, kind = 'primary', icon, disabled, loadi
   const fg = { primary: colors.white, secondary: colors.ink, danger: colors.danger, ghost: colors.accent }[kind];
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (kind === 'danger') haptics.warning();
+        else haptics.light();
+        onPress();
+      }}
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!(disabled || loading) }}
-      style={({ pressed }) => [{ minHeight: 48, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [{
+        minHeight: 48, borderRadius: radius.pill, backgroundColor: bg, paddingHorizontal: space.xl,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
+        opacity: disabled ? 0.5 : pressed ? 0.88 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      }, style]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
       <Text style={{ color: fg, fontSize: 15, fontWeight: '600' }}>{title}</Text>
@@ -124,7 +159,16 @@ export function Button({ title, onPress, kind = 'primary', icon, disabled, loadi
 
 export function IconButton({ icon, onPress, label, color = colors.ink }: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string; color?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24 }}>
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={6}
+      style={({ pressed }) => ({ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, opacity: pressed ? 0.65 : 1 })}
+    >
       <Ionicons name={icon} size={22} color={color} />
     </Pressable>
   );
@@ -136,7 +180,16 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ flex: 1, minHeight: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.surface : 'transparent' }}>
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              if (!on) haptics.tap();
+              onChange(o.value);
+            }}
+            style={{ flex: 1, minHeight: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.surface : 'transparent' }}
+          >
             <Text style={{ fontWeight: on ? '700' : '500', color: on ? colors.ink : colors.inkSoft }}>{o.label}</Text>
           </Pressable>
         );
@@ -147,7 +200,20 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 
 export function Chip({ label, selected, onPress, accessibilityLabel }: { label: string; selected: boolean; onPress: () => void; accessibilityLabel?: string }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ checked: selected }} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: selected ? colors.accent : colors.line, backgroundColor: selected ? colors.accent : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
+      accessibilityRole="checkbox"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ checked: selected }}
+      style={({ pressed }) => ({
+        minHeight: 44, minWidth: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5,
+        borderColor: selected ? colors.accent : colors.line, backgroundColor: selected ? colors.accent : colors.surface,
+        alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}
+    >
       <Text style={{ color: selected ? colors.white : colors.ink, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );

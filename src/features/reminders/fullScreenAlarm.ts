@@ -5,6 +5,9 @@ export interface FullScreenAlarmNative {
   openFullScreenIntentSettings(): Promise<void>;
   scheduleFullScreenAlarm(delaySeconds: number, title: string, body: string): Promise<string>;
   cancelFullScreenAlarm(): Promise<void>;
+  scheduleKeyedAlarm?(key: string, triggerAtMs: number, title: string, body: string): Promise<string>;
+  cancelKeyedAlarm?(key: string): Promise<void>;
+  listScheduledAlarmKeys?(): Promise<string[]>;
 }
 
 function getNative(): FullScreenAlarmNative | null {
@@ -49,4 +52,29 @@ export async function scheduleFullScreenAlarmTest(
 export async function cancelFullScreenAlarmTest(native: FullScreenAlarmNative | null = getNative()): Promise<void> {
   if (!native) return;
   await native.cancelFullScreenAlarm();
+}
+
+export async function scheduleKeyedFullScreenAlarm(
+  key: string,
+  at: Date,
+  title: string,
+  body: string,
+  native: FullScreenAlarmNative | null = getNative(),
+): Promise<string | null> {
+  if (!native?.scheduleKeyedAlarm) return null;
+  return native.scheduleKeyedAlarm(key, at.getTime(), title, body);
+}
+
+export async function cancelKeyedFullScreenAlarm(key: string, native: FullScreenAlarmNative | null = getNative()): Promise<void> {
+  if (!native?.cancelKeyedAlarm) return;
+  await native.cancelKeyedAlarm(key);
+}
+
+export async function listScheduledFullScreenAlarmKeys(native: FullScreenAlarmNative | null = getNative()): Promise<string[]> {
+  if (!native?.listScheduledAlarmKeys) return [];
+  try {
+    return await native.listScheduledAlarmKeys();
+  } catch {
+    return [];
+  }
 }

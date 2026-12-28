@@ -10,6 +10,7 @@ export interface DesiredNotification {
   triggerAt: Date;
   title: string;
   body: string;
+  mode: 'notification' | 'alarm';
 }
 
 export interface PlanInput {
@@ -41,6 +42,7 @@ export function planReminders(input: PlanInput, now: Date, today: string): { des
       status.set(r.id, 'disabled');
       continue;
     }
+    const mode = r.delivery_mode === 'alarm' ? 'alarm' : 'notification';
     if (r.activity_type === 'task') {
       const t = tasks.get(r.activity_id);
       if (!t || t.completed_at || !t.due_date || !t.due_time) {
@@ -52,7 +54,7 @@ export function planReminders(input: PlanInput, now: Date, today: string): { des
         status.set(r.id, 'past');
         continue;
       }
-      desired.push({ key: `task:${t.id}:${t.due_date}T${t.due_time}:${r.offset_minutes ?? 0}`, reminderId: r.id, activityId: t.id, triggerAt: at, title: t.title, body: `Task due at ${formatTime(t.due_time)}` });
+      desired.push({ key: `task:${t.id}:${t.due_date}T${t.due_time}:${r.offset_minutes ?? 0}:${mode}`, reminderId: r.id, activityId: t.id, triggerAt: at, title: t.title, body: `Task due at ${formatTime(t.due_time)}`, mode });
       status.set(r.id, 'scheduled');
     } else if (r.activity_type === 'event') {
       const e = events.get(r.activity_id);
@@ -65,7 +67,7 @@ export function planReminders(input: PlanInput, now: Date, today: string): { des
         status.set(r.id, 'past');
         continue;
       }
-      desired.push({ key: `event:${e.id}:${e.event_date}T${e.start_time}:${r.offset_minutes ?? 0}`, reminderId: r.id, activityId: e.id, triggerAt: at, title: e.title, body: `${formatTime(e.start_time)} – ${formatTime(e.end_time)}` });
+      desired.push({ key: `event:${e.id}:${e.event_date}T${e.start_time}:${r.offset_minutes ?? 0}:${mode}`, reminderId: r.id, activityId: e.id, triggerAt: at, title: e.title, body: `${formatTime(e.start_time)} – ${formatTime(e.end_time)}`, mode });
       status.set(r.id, 'scheduled');
     } else {
       const h = habits.get(r.activity_id);
@@ -81,7 +83,7 @@ export function planReminders(input: PlanInput, now: Date, today: string): { des
         if (checked.has(`${h.id}|${d}`)) continue; // suppress reminders for occurrences already done
         const at = combine(d, r.local_time);
         if (at <= now) continue;
-        desired.push({ key: `habit:${h.id}:${d}T${r.local_time}`, reminderId: r.id, activityId: h.id, triggerAt: at, title: h.title, body: 'Time for your habit' });
+        desired.push({ key: `habit:${h.id}:${d}T${r.local_time}:${mode}`, reminderId: r.id, activityId: h.id, triggerAt: at, title: h.title, body: 'Time for your habit', mode });
         any = true;
       }
       status.set(r.id, any ? 'scheduled' : 'past');

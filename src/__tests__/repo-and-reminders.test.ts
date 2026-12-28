@@ -40,7 +40,7 @@ function makeMemoryDb(): Db {
 
 class FakeAdapter implements NotificationAdapter {
   permission: PermissionState = 'granted';
-  scheduled = new Map<string, { at: Date; title: string }>();
+  scheduled = new Map<string, { at: Date; title: string; mode: 'notification' | 'alarm' }>();
   scheduleCalls = 0;
   failNext = false;
 
@@ -50,10 +50,10 @@ class FakeAdapter implements NotificationAdapter {
   async listScheduledIds() {
     return [...this.scheduled.keys()];
   }
-  async schedule(n: { id: string; at: Date; title: string; body: string; activityId: string }) {
+  async schedule(n: { id: string; at: Date; title: string; body: string; activityId: string; mode: 'notification' | 'alarm' }) {
     this.scheduleCalls++;
     if (this.failNext) throw new Error('OS scheduling failed');
-    this.scheduled.set(n.id, { at: n.at, title: n.title });
+    this.scheduled.set(n.id, { at: n.at, title: n.title, mode: n.mode });
     return `os:${n.id}`;
   }
   async cancel(id: string) {
@@ -64,9 +64,9 @@ class FakeAdapter implements NotificationAdapter {
 describe('SQLite migrations, CRUD & reminder reconciliation', () => {
   test('migrations are idempotent and roll back on failure', async () => {
     const db = makeMemoryDb();
-    expect(await migrate(db)).toBe(1);
-    expect(await migrate(db)).toBe(1);
-    await expect(migrate(db, [{ version: 2, sql: 'CREATE TABLE ok(x INT); INVALID SQL;' }])).rejects.toThrow();
+    expect(await migrate(db)).toBe(2);
+    expect(await migrate(db)).toBe(2);
+    await expect(migrate(db, [{ version: 3, sql: 'CREATE TABLE ok(x INT); INVALID SQL;' }])).rejects.toThrow();
     const tables = await db.getAllAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type='table' AND name='ok'");
     expect(tables).toHaveLength(0);
   });
@@ -78,25 +78,32 @@ describe('SQLite migrations, CRUD & reminder reconciliation', () => {
     const adapter = new FakeAdapter();
     const now = new Date(2026, 4, 10, 8, 0, 0);
 
-    // Task with reminder
+    // Task with standard notification reminder (default)
     const tid = await repo.saveTask({ title: 'Submit form', due_date: '2026-05-10', due_time: '10:00' }, { enabled: true, offset_minutes: 15 });
     const r1 = await reconcileNow(repo, adapter, now);
     expect(r1).toEqual({ permission: 'granted', scheduled: 1, cancelled: 0, failed: 0 });
     expect(adapter.scheduleCalls).toBe(1);
+    expect([...adapter.scheduled.values()][0].mode).toBe('notification');
 
     // Second reconcile is a no-op (no duplicates)
     await reconcileNow(repo, adapter, now);
     expect(adapter.scheduleCalls).toBe(1);
 
-    // Completing task cancels pending notification
+    // Switching task reminder to full-screen alarm cancels old notification and schedules alarm
+    await repo.saveTask({ id: tid, title: 'Submit form', due_date: '2026-05-10', due_time: '10:00' }, { enabled: true, offset_minutes: 15, delivery_mode: 'alarm' });
+    const rAlarm = await reconcileNow(repo, adapter, now);
+    expect(rAlarm).toEqual({ permission: 'granted', scheduled: 1, cancelled: 1, failed: 0 });
+    expect([...adapter.scheduled.values()][0].mode).toBe('alarm');
+
+    // Completing task cancels pending alarm
     await repo.setTaskCompleted(tid, true);
     const r2 = await reconcileNow(repo, adapter, now);
     expect(r2.cancelled).toBe(1);
     expect(adapter.scheduled.size).toBe(0);
 
     // Habit schedule versioning & check-in suppression
-    const hid = await repo.saveHabit({ title: 'Stretch', weekday_mask: ALL_DAYS_MASK }, { enabled: true, local_time: '09:00' }, '2026-05-01');
-    await repo.saveHabit({ id: hid, title: 'Stretch', weekday_mask: 0b0111110 }, { enabled: true, local_time: '09:00' }, '2026-05-10');
+    const hid = await repo.saveHabit({ title: 'Stretch', weekday_mask: ALL_DAYS_MASK }, { enabled: true, local_time: '09:00', delivery_mode: 'alarm' }, '2026-05-01');
+    await repo.saveHabit({ id: hid, title: 'Stretch', weekday_mask: 0b0111110 }, { enabled: true, local_time: '09:00', delivery_mode: 'alarm' }, '2026-05-10');
     expect(await repo.listSchedules(hid)).toHaveLength(2);
     await expect(repo.toggleCheckin(hid, '2026-05-11', '2026-05-10')).rejects.toThrow();
     expect(await repo.toggleCheckin(hid, '2026-05-10', '2026-05-10')).toBe(true);

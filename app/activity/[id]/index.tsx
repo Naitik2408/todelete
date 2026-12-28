@@ -46,8 +46,9 @@ function ReminderLine({ r, type, onFix }: { r: Reminder | null; type: ActivityTy
     <View style={{ paddingVertical: space.md }}>
       <Label>Reminder</Label>
       <Body>{when}</Body>
-      <View style={{ flexDirection: 'row', marginTop: 6, gap: space.sm, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', marginTop: 6, gap: space.sm, alignItems: 'center', flexWrap: 'wrap' }}>
         <Badge text={txt} tone={tone} />
+        {r.delivery_mode === 'alarm' && <Badge text="Full-screen alarm" tone="warn" />}
         {(r.status === 'permission_blocked' || r.status === 'failed') && (
           <Pressable onPress={onFix} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ color: colors.accent, fontWeight: '700' }}>Fix</Text>

@@ -19,12 +19,13 @@ interface FormState {
   endTime: string | null;
   mask: number;
   reminderOn: boolean;
+  deliveryMode: 'notification' | 'alarm';
   offset: number;
   reminderTime: string | null;
 }
 
 const blank = (type: ActivityType, date: string | null): FormState => ({
-  type, title: '', notes: '', date: type === 'habit' ? null : date, time: null, endTime: null, mask: ALL_DAYS_MASK, reminderOn: false, offset: 0, reminderTime: '09:00',
+  type, title: '', notes: '', date: type === 'habit' ? null : date, time: null, endTime: null, mask: ALL_DAYS_MASK, reminderOn: false, deliveryMode: 'notification', offset: 0, reminderTime: '09:00',
 });
 
 export function ActivityForm({ id, initialType, initialDate }: { id?: string; initialType?: ActivityType; initialDate?: string }) {
@@ -62,7 +63,7 @@ export function ActivityForm({ id, initialType, initialDate }: { id?: string; in
         const cur = scheduleFor(sch, todayLocal()) ?? sch[sch.length - 1];
         f = { ...base, title: h.title, notes: h.notes ?? '', mask: cur?.weekday_mask ?? ALL_DAYS_MASK };
       }
-      if (rem) f = { ...f, reminderOn: !!rem.enabled, offset: rem.offset_minutes ?? 0, reminderTime: rem.local_time ?? '09:00' };
+      if (rem) f = { ...f, reminderOn: !!rem.enabled, deliveryMode: rem.delivery_mode === 'alarm' ? 'alarm' : 'notification', offset: rem.offset_minutes ?? 0, reminderTime: rem.local_time ?? '09:00' };
       setOriginal(f);
       setForm(f);
     })().catch((e) => Alert.alert('Could not load', String(e)));
@@ -108,9 +109,9 @@ export function ActivityForm({ id, initialType, initialDate }: { id?: string; in
       let permission: string = 'granted';
       if (form.reminderOn) permission = await requestPermission().catch(() => 'denied');
       let savedId: string;
-      if (form.type === 'task') savedId = await repo.saveTask({ id, title: form.title, notes: form.notes, due_date: form.date, due_time: form.time }, { enabled: form.reminderOn, offset_minutes: form.offset });
-      else if (form.type === 'habit') savedId = await repo.saveHabit({ id, title: form.title, notes: form.notes, weekday_mask: form.mask }, { enabled: form.reminderOn, local_time: form.reminderTime });
-      else savedId = await repo.saveEvent({ id, title: form.title, notes: form.notes, event_date: form.date!, start_time: form.time!, end_time: form.endTime! }, { enabled: form.reminderOn, offset_minutes: form.offset });
+      if (form.type === 'task') savedId = await repo.saveTask({ id, title: form.title, notes: form.notes, due_date: form.date, due_time: form.time }, { enabled: form.reminderOn, offset_minutes: form.offset, delivery_mode: form.deliveryMode });
+      else if (form.type === 'habit') savedId = await repo.saveHabit({ id, title: form.title, notes: form.notes, weekday_mask: form.mask }, { enabled: form.reminderOn, local_time: form.reminderTime, delivery_mode: form.deliveryMode });
+      else savedId = await repo.saveEvent({ id, title: form.title, notes: form.notes, event_date: form.date!, start_time: form.time!, end_time: form.endTime! }, { enabled: form.reminderOn, offset_minutes: form.offset, delivery_mode: form.deliveryMode });
       await changed();
       allowLeave.current = true;
       if (form.reminderOn) {
@@ -208,6 +209,24 @@ export function ActivityForm({ id, initialType, initialDate }: { id?: string; in
               thumbColor={colors.white}
             />
           </View>
+          {form.reminderOn && (
+            <View style={{ marginTop: space.md }}>
+              <Label>Alert style</Label>
+              <Segmented
+                options={[
+                  { value: 'notification', label: 'Notification' },
+                  { value: 'alarm', label: 'Full-screen alarm' },
+                ]}
+                value={form.deliveryMode}
+                onChange={(v) => set({ deliveryMode: v })}
+              />
+              {form.deliveryMode === 'alarm' && (
+                <Text style={{ fontSize: 12, color: colors.inkSoft, marginTop: 6 }}>
+                  Wakes screen and rings over lock screen. Falls back to a standard notification if full-screen permission is off.
+                </Text>
+              )}
+            </View>
+          )}
           {form.reminderOn && t !== 'habit' && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
               {OFFSET_OPTIONS.map((m) => <Chip key={m} label={describeOffset(m)} selected={form.offset === m} onPress={() => set({ offset: m })} />)}
