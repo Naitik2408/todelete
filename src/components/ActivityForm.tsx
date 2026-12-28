@@ -8,6 +8,7 @@ import type { ActivityType } from '../domain/model';
 import { scheduleFor } from '../domain/model';
 import { describeOffset, OFFSET_OPTIONS, validateEvent, validateHabit, validateTask, type Errors } from '../domain/validation';
 import { requestPermission } from '../features/reminders/expoAdapter';
+import { getFullScreenIntentGranted, getOverlayGranted } from '../features/reminders/fullScreenAlarm';
 import { colors, radius, space, typeColor } from '../theme';
 
 interface FormState {
@@ -123,6 +124,18 @@ export function ActivityForm({ id, initialType, initialDate }: { id?: string; in
           ]);
         } else if (rem?.status === 'failed') {
           Alert.alert('Saved — reminder failed', 'The activity was saved but the reminder could not be scheduled. Check Settings → Reminders.');
+        } else if (form.deliveryMode === 'alarm') {
+          const [fsOk, ovOk] = await Promise.all([getFullScreenIntentGranted(), getOverlayGranted()]);
+          if (fsOk === false || ovOk === false) {
+            Alert.alert(
+              'Saved — enable full-screen permissions',
+              'To ring full-screen over the lock screen and other apps, enable Full-screen alarms and Display over other apps in Settings → Reminders.',
+              [
+                { text: 'Later' },
+                { text: 'Open Reminder Settings', onPress: () => router.push('/settings/notifications') },
+              ],
+            );
+          }
         }
       }
       router.back();

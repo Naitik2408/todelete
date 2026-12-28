@@ -3,6 +3,8 @@ import { NativeModules, Platform } from 'react-native';
 export interface FullScreenAlarmNative {
   canUseFullScreenIntent(): Promise<boolean>;
   openFullScreenIntentSettings(): Promise<void>;
+  canDrawOverlays?(): Promise<boolean>;
+  openOverlaySettings?(): Promise<void>;
   scheduleFullScreenAlarm(delaySeconds: number, title: string, body: string): Promise<string>;
   cancelFullScreenAlarm(): Promise<void>;
   scheduleKeyedAlarm?(key: string, triggerAtMs: number, title: string, body: string): Promise<string>;
@@ -33,6 +35,20 @@ export async function getFullScreenIntentGranted(native: FullScreenAlarmNative |
 export async function openFullScreenIntentSettings(native: FullScreenAlarmNative | null = getNative()): Promise<void> {
   if (!native) return;
   await native.openFullScreenIntentSettings();
+}
+
+export async function getOverlayGranted(native: FullScreenAlarmNative | null = getNative()): Promise<boolean | null> {
+  if (!native?.canDrawOverlays) return null;
+  try {
+    return await native.canDrawOverlays();
+  } catch {
+    return null;
+  }
+}
+
+export async function openOverlaySettings(native: FullScreenAlarmNative | null = getNative()): Promise<void> {
+  if (!native?.openOverlaySettings) return;
+  await native.openOverlaySettings();
 }
 
 export async function scheduleFullScreenAlarmTest(

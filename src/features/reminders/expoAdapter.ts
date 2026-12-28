@@ -3,7 +3,6 @@ import * as Notifications from 'expo-notifications';
 import type { NotificationAdapter, PermissionState } from './reconcile';
 import {
   cancelKeyedFullScreenAlarm,
-  getFullScreenIntentGranted,
   listScheduledFullScreenAlarmKeys,
   scheduleKeyedFullScreenAlarm,
 } from './fullScreenAlarm';
@@ -70,12 +69,8 @@ export const expoAdapter: NotificationAdapter = {
   },
   async schedule({ id, at, title, body, activityId, mode }) {
     if (mode === 'alarm') {
-      const canFullScreen = await getFullScreenIntentGranted();
-      if (canFullScreen) {
-        const alarmId = await scheduleKeyedFullScreenAlarm(id, at, title, body);
-        if (alarmId) return alarmId;
-      }
-      // Graceful fallback: if full-screen intent is denied or unsupported, schedule a high-priority notification.
+      const alarmId = await scheduleKeyedFullScreenAlarm(id, at, title, body);
+      if (alarmId) return alarmId;
     }
     return Notifications.scheduleNotificationAsync({
       identifier: id,

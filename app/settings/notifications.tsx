@@ -6,7 +6,9 @@ import { expoAdapter, getExactAlarmGranted, requestExactAlarm, requestPermission
 import {
   cancelFullScreenAlarmTest,
   getFullScreenIntentGranted,
+  getOverlayGranted,
   openFullScreenIntentSettings,
+  openOverlaySettings,
   scheduleFullScreenAlarmTest,
 } from '../../src/features/reminders/fullScreenAlarm';
 import type { PermissionState } from '../../src/features/reminders/reconcile';
@@ -17,21 +19,24 @@ export default function NotificationSettings() {
   const [perm, setPerm] = useState<PermissionState>('undetermined');
   const [exact, setExact] = useState<boolean | null>(null);
   const [fullScreen, setFullScreen] = useState<boolean | null>(null);
+  const [overlay, setOverlay] = useState<boolean | null>(null);
   const [osCount, setOsCount] = useState<number>(0);
   const [testAt, setTestAt] = useState<string | null>(null);
   const [alarmAt, setAlarmAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const [p, ex, fs, ids] = await Promise.all([
+    const [p, ex, fs, ov, ids] = await Promise.all([
       expoAdapter.getPermission().catch(() => 'denied' as PermissionState),
       getExactAlarmGranted(),
       getFullScreenIntentGranted(),
+      getOverlayGranted(),
       expoAdapter.listScheduledIds().catch(() => []),
     ]);
     setPerm(p);
     setExact(ex);
     setFullScreen(fs);
+    setOverlay(ov);
     setOsCount(ids.length);
   }, []);
 
@@ -57,6 +62,14 @@ export default function NotificationSettings() {
   const askFullScreen = async () => {
     try {
       await openFullScreenIntentSettings();
+    } catch {
+      Linking.openSettings();
+    }
+  };
+
+  const askOverlay = async () => {
+    try {
+      await openOverlaySettings();
     } catch {
       Linking.openSettings();
     }
@@ -147,12 +160,22 @@ export default function NotificationSettings() {
 
         {fullScreen !== null && (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
-            <Label style={{ marginBottom: 0 }}>Full-screen alarms</Label>
+            <Label style={{ marginBottom: 0 }}>Full-screen alarms (lock screen)</Label>
             <Badge text={fullScreen ? 'Allowed' : 'Needs permission'} tone={fullScreen ? 'accent' : 'warn'} />
           </View>
         )}
         {fullScreen === false && (
           <Button title="Allow full-screen alarms" kind="secondary" onPress={askFullScreen} />
+        )}
+
+        {overlay !== null && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
+            <Label style={{ marginBottom: 0 }}>Display over other apps</Label>
+            <Badge text={overlay ? 'Allowed' : 'Needs permission'} tone={overlay ? 'accent' : 'warn'} />
+          </View>
+        )}
+        {overlay === false && (
+          <Button title="Allow display over other apps" kind="secondary" onPress={askOverlay} />
         )}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line }}>
